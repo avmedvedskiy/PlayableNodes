@@ -46,7 +46,7 @@ namespace PlayableNodes.Animations
 			animation.Stop();
             animation.Play(animationName);
             var isCanceled = await UniTask
-                .WaitWhile(() => animation.isPlaying, cancellationToken: cancellationToken)
+                .WaitWhile(() => animation!= null && animation.isPlaying, cancellationToken: cancellationToken)
                 .SuppressCancellationThrow();
             if (isCanceled && animation != null)
             {
