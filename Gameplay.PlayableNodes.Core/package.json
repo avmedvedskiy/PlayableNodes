@@ -1,8 +1,13 @@
 {
   "name": "com.avmedvedskiy.playblenodes.core",
   "displayName": "Gameplay.PlayableNodes.Core",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "unity": "2022.3",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avmedvedskiy/PlayableNodes.git",
+    "directory": "Gameplay.PlayableNodes.Core"
+  },
   "author": "avmedvedskiy",
   "description": "Playable Node Core",
   "keywords": [
@@ -14,6 +19,6 @@
   "changelogUrl": "https://github.com/avmedvedskiy/PlayableNodes",
   "_upm":
   {
-      "changelog" : "### Fixes & Improvements\n - Add Unity meta for package README documentation"
+      "changelog" : "### Documentation\n - Rewrite README: installation and dependencies, quick start, waiting and cancellation, pins, target interaction, custom nodes, editor preview, common mistakes\n - No code changes"
   }
 }

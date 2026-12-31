@@ -1,77 +1,102 @@
 # PlayableNodes 🎬
 
-Удобная система для создания и воспроизведения последовательностей анимаций в Unity.
+Анимации для Unity, которые собирают в инспекторе из готовых узлов, а из кода запускают одной строкой.
 
 ## 📑 Содержание
 - [📝 Введение](#-введение)
-- [📦 Состав пакета](#-состав-пакета)
+- [📦 Состав](#-состав)
 - [🔧 Установка](#-установка)
-- [✨ Основные особенности](#-основные-особенности)
+- [💻 Пример](#-пример)
 - [📚 Документация](#-документация)
-- [💻 Пример использования](#-пример-использования)
 - [🔍 Инспектор](#-инспектор)
 - [🤝 Совместимость](#-совместимость)
 
 ## 📝 Введение
-`PlayableNodes` позволяет объединять анимации в узлы и треки, запускать их последовательно или параллельно и легко ретаргетировать на другие объекты.
 
-## 📦 Состав пакета
-- **Gameplay.PlayableNodes.Core** – базовые классы узлов и треков.
-- **Gameplay.PlayableNodes.Tween** – готовые анимации на базе DOTween.
+**Узел** — одно действие с объектом: сдвинуть, изменить прозрачность, проиграть частицы. Из узлов собирают **трек** — анимацию с именем, например `Show`. Компонент на префабе хранит треки и играет их по имени.
+
+Что это даёт:
+
+- длительность, задержки и кривые меняют в инспекторе, без правки кода;
+- результат видно в редакторе без Play Mode;
+- код может подменить цель анимации: например, иконка летит к счётчику, который заранее неизвестен;
+- окончания трека можно дождаться через `await` (UniTask);
+- можно добавлять свои узлы.
+
+**Пакет не заменяет DOTween.** Для простого одноразового движения подходит обычный твин в коде. Узлы нужны для анимаций, которые настраивают в инспекторе, используют повторно или которым цель задают во время игры. В одном проекте можно использовать оба способа.
+
+## 📦 Состав
+
+| Пакет | Что внутри |
+|---|---|
+| `com.avmedvedskiy.playblenodes.core` | компоненты для запуска треков, пины, взаимодействие с целью, базовый класс узла. Готовых анимаций нет |
+| `com.avmedvedskiy.playblenodes.tween` | 46 готовых узлов, большинство на DOTween |
+
+Обычно нужны оба.
 
 ## 🔧 Установка
-1. Откройте *Package Manager* в Unity.
-2. Выберите **Add package from git URL...**.
-3. Укажите адрес для Core-модуля:
-   ```
-   https://github.com/avmedvedskiy/PlayableNodes.git?path=Gameplay.PlayableNodes.Core
-   ```
-4. Повторите шаг и установите модуль Tween:
-   ```
-   https://github.com/avmedvedskiy/PlayableNodes.git?path=Gameplay.PlayableNodes.Tween
-   ```
 
-## ✨ Основные особенности
-- Асинхронный запуск анимаций через `UniTask`.
-- Создание треков из набора узлов с любыми анимациями.
-- Поддержка DOTween и собственных анимаций.
-- Сохранение и ретаргетирование треков через ScriptableObject.
+1. Установите [DOTween](https://dotween.demigiant.com/) и в окне **Tools → Demigiant → DOTween Utility Panel** нажмите **Create ASMDEF**.
+2. Добавьте `UNITASK_DOTWEEN_SUPPORT` в Project Settings → Player → Scripting Define Symbols для каждой платформы.
+3. Добавьте в `Packages/manifest.json`:
 
-## 📚 Документация
-
-- [Gameplay.PlayableNodes.Core](Gameplay.PlayableNodes.Core/README.md) - архитектура, треки, ноды, player-компоненты и runtime helpers.
-- [Gameplay.PlayableNodes.Tween](Gameplay.PlayableNodes.Tween/README.md) - готовые tween-ноды, сгруппированные по target type.
-
-## 💻 Пример использования
-```csharp
-[Serializable]
-public class ScaleTransform : TweenAnimation<Transform>
+```json
 {
-    [SerializeField] private ToFromValue<float> _from = ToFromValue<float>.Dynamic;
-    [SerializeField] private ToFromValue<float> _to;
-
-    protected override Tween GenerateTween() =>
-        Target
-            .DOScale(_to, Duration)
-            .ChangeValuesVectorOnStart(_to, _from);
+  "scopedRegistries": [
+    {
+      "name": "avmedvedskiy",
+      "url": "https://registry.npmjs.org",
+      "scopes": ["com.avmedvedskiy"]
+    }
+  ],
+  "dependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+    "com.avmedvedskiy.managedreference": "1.3.0",
+    "com.avmedvedskiy.playblenodes.core": "1.1.3",
+    "com.avmedvedskiy.playblenodes.tween": "1.1.5"
+  }
 }
 ```
 
-### TrackPlayerCollection
-Чтобы запустить один из треков коллекции по имени, добавьте на объект компонент
-`TrackPlayerCollection` и вызовите метод `PlayAsync`:
+Пакеты не объявляют зависимостей, поэтому UniTask, ManagedReference и DOTween нужно указать самим. Ещё нужны `com.unity.ugui` и TextMeshPro. Подробности по сборкам — в README пакетов.
+
+## 💻 Пример
+
+На префабе — компонент `TrackPlayerCollection` с треком `Intro`. Запуск из кода:
 
 ```csharp
-public class Example : MonoBehaviour
-{
-    [SerializeField] private TrackPlayerCollection _collection;
+using Cysharp.Threading.Tasks;
+using PlayableNodes;
+using UnityEngine;
 
-    private async UniTask Start()
+public sealed class Intro : MonoBehaviour
+{
+    [SerializeField] private TrackPlayerCollection _tracks;
+
+    private void Start() => PlayAsync().Forget();
+
+    private async UniTaskVoid PlayAsync()
     {
-        await _collection.PlayAsync("Intro");
+        var token = destroyCancellationToken;
+
+        await _tracks.PlayAsync("Intro", token)
+            .AttachExternalCancellation(token)
+            .SuppressCancellationThrow();
+
+        if (token.IsCancellationRequested)
+            return;
+
+        Debug.Log("Intro is over");
     }
 }
 ```
+
+Не запускайте трек без токена, если ждёте его конца: когда объект уничтожен, такой `await` не завершится никогда. Почему так, описано в README пакета Core.
+
+## 📚 Документация
+
+- [Gameplay.PlayableNodes.Core](Gameplay.PlayableNodes.Core/README.md) — быстрый старт, запуск и отмена, пины, взаимодействие с целью, свой узел, предпросмотр, частые ошибки.
+- [Gameplay.PlayableNodes.Tween](Gameplay.PlayableNodes.Tween/README.md) — список узлов, полёт к цели, частицы, свой узел на DOTween, особенности узлов.
 
 ## 🔍 Инспектор
 ![image](https://github.com/avmedvedskiy/PlayableNodes/assets/17832838/a639a671-1c21-438c-8feb-444a1323a185)
@@ -84,4 +109,5 @@ public class Example : MonoBehaviour
 ![image](https://github.com/avmedvedskiy/PlayableNodes/assets/17832838/a96554f3-6ca7-45d5-81f7-9fbbfac79748)
 
 ## 🤝 Совместимость
-Пакет рассчитан на Unity **2022.3** и требует установленный **DOTween**.
+
+Unity **2022.3** или новее, UniTask **2.4.0** или новее, ManagedReference **1.3.0**, DOTween (проверено на 1.2.825).

@@ -1,8 +1,13 @@
 {
   "name": "com.avmedvedskiy.playblenodes.tween",
   "displayName": "Gameplay.PlayableNodes.Tween",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "unity": "2022.3",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avmedvedskiy/PlayableNodes.git",
+    "directory": "Gameplay.PlayableNodes.Tween"
+  },
   "author": "avmedvedskiy",
   "description": "Playable Node Tween",
   "keywords": [
@@ -14,6 +19,6 @@
   "changelogUrl": "https://github.com/avmedvedskiy/PlayableNodes",
   "_upm":
   {
-      "changelog" : "### Fixes & Improvements\n - Add Unity meta for package README documentation"
+      "changelog" : "### Documentation\n - Rewrite README: installation and defines, node tables with pin types, flights to a target, particles, custom DOTween nodes, cancellation, common mistakes\n - No code changes"
   }
 }
